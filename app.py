@@ -1,75 +1,68 @@
 import streamlit as st
 import sympy as sp
+import numpy as np
+import matplotlib.pyplot as plt
 
-st.set_page_config(page_title="Calculadora de Cálculo", page_icon="🧮")
-st.title("🧮 Mi Calculadora de Cálculo")
+st.title("Calculadora 🧮")
 
-x = sp.symbols('x')
-y = sp.Function('y')
+# Esto es lo que arregla el error de Borrar
+def borrar():
+    st.session_state["funcion"] = ""
+    st.session_state["resultado"] = ""
+    st.session_state["grafica"] = False
 
-opcion = st.selectbox("¿Qué quieres calcular?",
-    ["Límite", "Derivada", "Integral", "Ecuación Diferencial"])
+if "funcion" not in st.session_state:
+    st.session_state["funcion"] = ""
+if "resultado" not in st.session_state:
+    st.session_state["resultado"] = ""
+if "grafica" not in st.session_state:
+    st.session_state["grafica"] = False
 
-if opcion in ["Límite", "Derivada", "Integral"]:
-    # Aquí está la cajita
-    if "funcion" not in st.session_state:
-        st.session_state.funcion = "x**2 + 3*x"
+x = sp.Symbol('x')
 
-    funcion_texto = st.text_input("Escribe tu función:", key="funcion")
-    st.caption("Usa ** para potencia. Ejemplo: x**2 + sin(x)")
+funcion_texto = st.text_input("Escribe tu función:", key="funcion")
 
-    col1, col2 = st.columns(2)
-    with col1:
-        calcular = st.button("Calcular ✨")
-    with col2:
-        borrar = st.button("Borrar 🧹")
+col1, col2, col3 = st.columns(3)
+with col1:
+    btn_derivar = st.button("Derivar")
+with col2:
+    btn_integrar = st.button("Integrar")
+with col3:
+    st.button("Borrar 🧹", on_click=borrar)
 
-    if borrar:
-        st.session_state.funcion = ""
-        st.rerun()
+if btn_derivar and funcion_texto:
+    try:
+        f = sp.sympify(funcion_texto)
+        derivada = sp.diff(f, x)
+        st.session_state["resultado"] = f"Derivada: {derivada}"
+        st.session_state["grafica"] = True
+    except:
+        st.session_state["resultado"] = "Error, revisa tu función"
 
-    if calcular:
-        try:
-            f = sp.sympify(funcion_texto)
-            st.latex(f"f(x) = {sp.latex(f)}")
-            if opcion == "Límite":
-                punto = st.number_input("¿Cuando x tiende a qué valor?", value=0)
-                res = sp.limit(f, x, punto)
-                st.success("Resultado:")
-                st.latex(f"limite = {sp.latex(res)}")
-            elif opcion == "Derivada":
-                res = sp.diff(f, x)
-                st.success("Resultado:")
-                st.latex(f"f'(x) = {sp.latex(res)}")
-            else:
-                res = sp.integrate(f, x)
-                st.success("Resultado:")
-                st.latex(f"integral = {sp.latex(res)} + C")
-        except:
-            st.error("Oye, revisa tu función, algo escribiste mal")
+if btn_integrar and funcion_texto:
+    try:
+        f = sp.sympify(funcion_texto)
+        integral = sp.integrate(f, x)
+        st.session_state["resultado"] = f"Integral: {integral}"
+        st.session_state["grafica"] = True
+    except:
+        st.session_state["resultado"] = "Error, revisa tu función"
 
-else:
-    if "ecuacion" not in st.session_state:
-        st.session_state.ecuacion = "y(x).diff(x) - 2*y(x)"
+if st.session_state["resultado"]:
+    st.success(st.session_state["resultado"])
 
-    ecuacion_texto = st.text_input("Escribe tu ecuación:", key="ecuacion")
-    
-    col1, col2 = st.columns(2)
-    with col1:
-        resolver = st.button("Resolver ✨")
-    with col2:
-        borrar2 = st.button("Borrar 🧹")
-
-    if borrar2:
-        st.session_state.ecuacion = ""
-        st.rerun()
-
-    if resolver:
-        try:
-            eq_expr = sp.sympify(ecuacion_texto, locals={'y': y, 'x': x})
-            eq = sp.Eq(eq_expr, 0)
-            sol = sp.dsolve(eq, y(x))
-            st.success("Solución:")
-            st.latex(sp.latex(sol))
-        except Exception as e:
-            st.error(f"No pude resolverla: {e}")
+# Grafica
+if st.session_state["grafica"] and funcion_texto:
+    try:
+        f = sp.sympify(funcion_texto)
+        f_num = sp.lambdify(x, f, "numpy")
+        xs = np.linspace(-10, 10, 400)
+        ys = f_num(xs)
+        fig, ax = plt.subplots()
+        ax.plot(xs, ys)
+        ax.grid(True)
+        ax.axhline(0, color='black', linewidth=0.8)
+        ax.axvline(0, color='black', linewidth=0.8)
+        st.pyplot(fig)
+    except:
+        pass
